@@ -74,3 +74,24 @@ set_dynamic_circuit_current:
           step: 1
           unit_of_measurement: A
           mode: box
+
+send_command:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easee_ble
+    command:
+      required: true
+      example: 40
+      selector:
+        number:
+          min: 0
+          step: 1
+          mode: box
+    arguments:
+      required: false
+      example: '[{"id": 1, "value": 50}]'
+      selector:
+        object:

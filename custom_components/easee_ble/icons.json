@@ -75,6 +75,7 @@
   "services": {
     "list_rfid_keys": "mdi:format-list-bulleted",
     "add_rfid_key": "mdi:card-plus",
-    "remove_rfid_key": "mdi:card-remove"
+    "remove_rfid_key": "mdi:card-remove",
+    "send_command": "mdi:console"
   }
 }

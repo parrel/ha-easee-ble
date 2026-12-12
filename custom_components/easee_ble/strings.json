@@ -401,6 +401,24 @@
           "description": "The limit on phase 3, in amps. If left out, phase 1's value is used."
         }
       }
+    },
+    "send_command": {
+      "name": "Send command",
+      "description": "Sends a raw command to the charger, for settings the integration has no entity for. A wrong command id or argument can change the charger in ways you did not intend.",
+      "fields": {
+        "device_id": {
+          "name": "Charger",
+          "description": "The charger to act on."
+        },
+        "command": {
+          "name": "Command",
+          "description": "The command id."
+        },
+        "arguments": {
+          "name": "Arguments",
+          "description": "A list of arguments, each with an id and a value. Most commands take one argument with id 1."
+        }
+      }
     }
   }
 }

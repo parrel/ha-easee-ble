@@ -182,3 +182,55 @@ async def test_set_dynamic_circuit_current_one_value_sets_every_phase(
     session = MagicMock()
     mock_charger.perform.await_args.args[0](session)
     session.set_dynamic_circuit_current.assert_called_once_with(10, 10, 10)
+
+
+async def test_send_command_passes_id_and_arguments(
+    hass: HomeAssistant, charger_device: str, mock_charger: MagicMock
+) -> None:
+    """The id and each argument reach the library as given, booleans intact."""
+    mock_charger.perform.return_value = {"id": 40, "code": 1, "res": {"nws": 3}}
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        "send_command",
+        {
+            ATTR_DEVICE_ID: charger_device,
+            "command": "40",
+            "arguments": [{"id": "1", "value": True}, {"id": 2, "value": "42"}],
+        },
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response == {"id": 40, "code": 1, "res": {"nws": 3}}
+    session = MagicMock()
+    mock_charger.perform.await_args.args[0](session)
+    session.command.assert_called_once_with(40, [(1, True), (2, "42")])
+
+
+async def test_send_command_without_arguments(
+    hass: HomeAssistant, charger_device: str, mock_charger: MagicMock
+) -> None:
+    """Arguments are optional, and the call works without asking for a response."""
+    await hass.services.async_call(
+        DOMAIN,
+        "send_command",
+        {ATTR_DEVICE_ID: charger_device, "command": 32},
+        blocking=True,
+    )
+    session = MagicMock()
+    mock_charger.perform.await_args.args[0](session)
+    session.command.assert_called_once_with(32, [])
+
+
+async def test_send_command_rejects_an_argument_without_a_value(
+    hass: HomeAssistant, charger_device: str
+) -> None:
+    """Each argument needs both an id and a value."""
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN,
+            "send_command",
+            {ATTR_DEVICE_ID: charger_device, "command": 40, "arguments": [{"id": 1}]},
+            blocking=True,
+        )
