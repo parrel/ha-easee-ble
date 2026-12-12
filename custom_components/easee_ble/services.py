@@ -1,4 +1,4 @@
-"""Actions: the RFID keys enrolled on the charger, and a per-phase circuit limit.
+"""Actions: RFID keys, a per-phase circuit limit, and a raw command.
 
 Keys are a list, not a state: there is no field that reports them, so they are
 actions rather than entities. Note these are the charger's *local* keys, the
@@ -7,6 +7,9 @@ the account in the cloud and never appears here.
 
 The per-phase circuit limit is an action because three values set at once do
 not fit a single number entity.
+
+The raw command sends any COMMAND-channel id with its arguments, for commands
+the integration has no entity for.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ SERVICE_LIST_RFID_KEYS = "list_rfid_keys"
 SERVICE_ADD_RFID_KEY = "add_rfid_key"
 SERVICE_REMOVE_RFID_KEY = "remove_rfid_key"
 SERVICE_SET_DYNAMIC_CIRCUIT_CURRENT = "set_dynamic_circuit_current"
+SERVICE_SEND_COMMAND = "send_command"
 
 ATTR_NAME = "name"
 ATTR_TOKEN = "token"
@@ -38,6 +42,10 @@ ATTR_KEYS = "keys"
 ATTR_CURRENT_P1 = "current_p1"
 ATTR_CURRENT_P2 = "current_p2"
 ATTR_CURRENT_P3 = "current_p3"
+ATTR_COMMAND = "command"
+ATTR_ARGUMENTS = "arguments"
+ATTR_ID = "id"
+ATTR_VALUE = "value"
 
 _DEVICE_SCHEMA = vol.Schema({vol.Required(ATTR_DEVICE_ID): cv.string})
 
@@ -57,6 +65,21 @@ _CIRCUIT_SCHEMA = _DEVICE_SCHEMA.extend(
         vol.Required(ATTR_CURRENT_P1): _AMPERES,
         vol.Optional(ATTR_CURRENT_P2): _AMPERES,
         vol.Optional(ATTR_CURRENT_P3): _AMPERES,
+    }
+)
+
+# bool before int: True is an int, and the charger wants it as "true".
+_ARGUMENT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ID): vol.Coerce(int),
+        vol.Required(ATTR_VALUE): vol.Any(bool, int, float, str),
+    }
+)
+
+_COMMAND_SCHEMA = _DEVICE_SCHEMA.extend(
+    {
+        vol.Required(ATTR_COMMAND): vol.Coerce(int),
+        vol.Optional(ATTR_ARGUMENTS, default=list): [_ARGUMENT_SCHEMA],
     }
 )
 
@@ -109,6 +132,15 @@ async def _set_dynamic_circuit_current(call: ServiceCall) -> None:
     )
 
 
+async def _send_command(call: ServiceCall) -> ServiceResponse:
+    """Send a raw command and hand back the charger's reply."""
+    arguments = [(arg[ATTR_ID], arg[ATTR_VALUE]) for arg in call.data[ATTR_ARGUMENTS]]
+    reply = await _coordinator(call.hass, call).async_send_command(
+        call.data[ATTR_COMMAND], arguments
+    )
+    return reply if isinstance(reply, dict) else {}
+
+
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the integration's actions. Once, not once per charger."""
     hass.services.async_register(
@@ -129,4 +161,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_SET_DYNAMIC_CIRCUIT_CURRENT,
         _set_dynamic_circuit_current,
         schema=_CIRCUIT_SCHEMA,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SEND_COMMAND,
+        _send_command,
+        schema=_COMMAND_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )

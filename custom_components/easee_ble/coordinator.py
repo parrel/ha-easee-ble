@@ -324,6 +324,12 @@ class EaseeBleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Run the LED animation, to tell one charger from another."""
         await self._apply(lambda s: s.play_lights())
 
+    async def async_send_command(
+        self, command_id: int, arguments: list[tuple[int, object]]
+    ) -> Any:
+        """Send any COMMAND-channel write and return the charger's reply."""
+        return await self._apply(lambda s: s.command(command_id, arguments))
+
     async def async_list_rfid_keys(self) -> list[str]:
         """The names of the keys enrolled on the charger itself."""
         reply = await self._apply(lambda s: s.list_local_rfids(), refresh=False)

@@ -301,6 +301,27 @@ data:
   current_p3: 0
 ```
 
+### Raw command
+
+Sends any command id with its arguments, for settings the integration has no
+entity for. Each argument has an `id` and a `value`; most commands take one
+argument with id 1. The charger's reply comes back as the response.
+
+```yaml
+action: easee_ble.send_command
+data:
+  device_id: "{{ device_id('sensor.eh123456_status') }}"
+  command: 40
+  arguments:
+    - id: 1
+      value: 50
+response_variable: reply
+```
+
+> [!WARNING]
+> Nothing is checked before the command reaches the charger. A wrong id or
+> value can change settings you did not mean to, or reset the charger.
+
 ## Options
 
 **Settings → Devices & services → Easee EV Charger (Bluetooth) → Configure**

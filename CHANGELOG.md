@@ -2,6 +2,12 @@
 
 Notable changes per release. Versions follow [SemVer](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- An action to send a raw command to the charger, with its arguments.
+
 ## 1.1.2 - 2026-12-07
 
 Requires easee-ble 1.0.0.
